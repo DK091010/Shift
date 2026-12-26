@@ -1,0 +1,1764 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>SHIFT FLOW - シフト管理表</title>
+  <!-- iOS PWA / ホーム画面追加用設定 -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="SHIFT FLOW" />
+  <meta name="theme-color" content="#ffffff" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%230f172a'/%3E%3Crect x='96' y='112' width='320' height='288' rx='36' fill='none' stroke='%2310b981' stroke-width='28'/%3E%3Cpath d='M96 196h320M176 80v64M336 80v64M164 268h52M296 268h52M164 332h184' stroke='%2310b981' stroke-width='28' stroke-linecap='round'/%3E%3C/svg%3E" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class'
+    };
+  </script>
+  <style>
+    :root {
+      --sat: env(safe-area-inset-top);
+      --sab: env(safe-area-inset-bottom);
+    }
+    body {
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      padding-top: var(--sat);
+      padding-bottom: calc(28px + var(--sab));
+    }
+    select {
+      appearance: none;
+      -webkit-appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%2364748b' stroke-width='2'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='M19 9l-7 7-7-7'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 0.35rem center;
+      background-size: 0.85rem;
+      padding-right: 1.35rem;
+    }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #94a3b8;
+      border-radius: 9999px;
+    }
+
+    /* 印刷 / PDF出力用スタイル */
+    @media print {
+      @page {
+        size: A4 landscape;
+        margin: 7mm;
+      }
+      body {
+        background: #ffffff !important;
+        color: #000000 !important;
+        padding: 0 !important;
+        font-size: 10px !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .print-only {
+        display: flex !important;
+      }
+      .print-layout {
+        display: grid !important;
+        grid-template-columns: 1.75fr 1fr !important;
+        gap: 10px !important;
+        max-width: 100% !important;
+        padding: 0 !important;
+      }
+      .print-card {
+        background: #ffffff !important;
+        border: 1px solid #334155 !important;
+        box-shadow: none !important;
+        color: #000000 !important;
+        break-inside: avoid;
+      }
+      .print-table th, .print-table td {
+        border: 1px solid #475569 !important;
+        color: #000000 !important;
+        background: #ffffff !important;
+        padding: 2px 4px !important;
+      }
+      .print-table th {
+        background: #f1f5f9 !important;
+        font-weight: 700 !important;
+      }
+      .print-table select {
+        background: transparent !important;
+        border: none !important;
+        box-shadow: none !important;
+        color: #000000 !important;
+        background-image: none !important;
+        padding: 0 !important;
+        font-weight: 700 !important;
+      }
+      .print-err-red {
+        background: #fee2e2 !important;
+        outline: 1.5px solid #dc2626 !important;
+      }
+      .print-err-yellow {
+        background: #fef9c3 !important;
+        outline: 1.5px solid #ca8a04 !important;
+      }
+      .print-holiday {
+        background: #e2e8f0 !important;
+      }
+      .print-off-chip {
+        background: #f1f5f9 !important;
+        color: #000000 !important;
+        border: 1px solid #94a3b8 !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 antialiased transition-colors">
+
+  <!-- ==================== ヘッダー ==================== -->
+  <header class="no-print sticky top-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 px-3 sm:px-5 py-2.5 shadow-sm">
+    <div class="max-w-[1640px] mx-auto flex flex-wrap items-center justify-between gap-2">
+      <!-- ロゴ・年月切り替え -->
+      <div class="flex items-center gap-2.5 sm:gap-3">
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-black text-xs shadow-sm">
+            SF
+          </div>
+          <div class="hidden sm:block">
+            <h1 class="text-sm font-extrabold tracking-wide leading-none">SHIFT FLOW</h1>
+            <p class="text-[10px] text-emerald-600 dark:text-emerald-400 font-semibold mt-0.5">パート シフト管理表</p>
+          </div>
+        </div>
+
+        <div class="flex items-center bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-0.5">
+          <button type="button" onclick="changeMonth(-1)" class="px-2.5 py-1.5 rounded-lg text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-700 active:scale-95 text-xs font-bold" aria-label="前月">◀</button>
+          <span id="currentMonthLabel" class="px-3 text-sm font-extrabold min-w-[104px] text-center">2026年12月</span>
+          <button type="button" onclick="changeMonth(1)" class="px-2.5 py-1.5 rounded-lg text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-700 active:scale-95 text-xs font-bold" aria-label="翌月">▶</button>
+        </div>
+      </div>
+
+      <!-- おまかせ・ステータス・操作ボタン -->
+      <div class="flex flex-wrap items-center gap-1.5">
+        <button type="button" onclick="runAutoSchedule('month')" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold shadow-sm active:scale-95 transition flex items-center gap-1">
+          <span>✨ 今月おまかせ作成</span>
+        </button>
+        <button type="button" onclick="openClearWorkModal()" class="px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-xs font-bold active:scale-95" title="休み・ケース・祝日は残して作業枠だけクリア">
+          🧹 作業クリア
+        </button>
+
+        <div class="h-5 w-px bg-slate-200 dark:bg-slate-700 mx-0.5 hidden sm:block"></div>
+
+        <button type="button" id="headerRedBadge" onclick="scrollToSection('panel-errors')" class="px-2.5 py-1.5 rounded-xl text-xs font-extrabold border transition flex items-center gap-1 bg-emerald-50 dark:bg-emerald-950/50 border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300">
+          ✓ エラー 0
+        </button>
+        <button type="button" id="headerYellowBadge" onclick="scrollToSection('panel-warnings')" class="px-2.5 py-1.5 rounded-xl text-xs font-extrabold border transition flex items-center gap-1 bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300">
+          注意 0
+        </button>
+
+        <button type="button" onclick="toggleTheme()" id="themeToggleBtn" class="px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-xs font-bold active:scale-95" title="ダーク/ライト切替">
+          🌙
+        </button>
+        <button type="button" onclick="window.print()" class="px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-xs font-bold active:scale-95">
+          印刷/PDF
+        </button>
+        <button type="button" onclick="openBackupModal()" class="px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-xs font-bold active:scale-95">
+          バックアップ
+        </button>
+      </div>
+    </div>
+
+    <!-- モバイル用クイックジャンプ -->
+    <div class="lg:hidden max-w-[1640px] mx-auto flex gap-1.5 overflow-x-auto pt-2 pb-0.5 text-[11px] font-bold">
+      <button type="button" onclick="scrollToSection('panel-calendar')" class="shrink-0 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">シフト表</button>
+      <button type="button" onclick="scrollToSection('panel-errors')" class="shrink-0 px-2.5 py-1 rounded-lg bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300">赤エラー</button>
+      <button type="button" onclick="scrollToSection('panel-warnings')" class="shrink-0 px-2.5 py-1 rounded-lg bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 text-amber-700 dark:text-amber-300">黄色注意</button>
+      <button type="button" onclick="scrollToSection('panel-monthly')" class="shrink-0 px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300">当月集計</button>
+      <button type="button" onclick="scrollToSection('panel-weekly')" class="shrink-0 px-2.5 py-1 rounded-lg bg-sky-50 dark:bg-sky-950/50 border border-sky-200 dark:border-sky-800 text-sky-700 dark:text-sky-300">各週集計</button>
+      <button type="button" onclick="scrollToSection('panel-rotations')" class="shrink-0 px-2.5 py-1 rounded-lg bg-purple-50 dark:bg-purple-950/50 border border-purple-200 dark:border-purple-800 text-purple-700 dark:text-purple-300">順番表</button>
+    </div>
+  </header>
+
+  <!-- 印刷専用タイトル -->
+  <div class="hidden print-only items-center justify-between border-b-2 border-black pb-1 mb-2">
+    <h1 id="printMonthTitle" class="text-lg font-black">2026年12月 シフト管理表</h1>
+    <span class="text-xs font-bold">SHIFT FLOW</span>
+  </div>
+
+  <!-- トースト通知 -->
+  <div id="toastBox" class="no-print hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bg-slate-900 dark:bg-emerald-500 text-white dark:text-slate-950 font-extrabold text-xs px-4 py-2.5 rounded-full shadow-xl whitespace-nowrap max-w-[92vw] text-center"></div>
+
+  <!-- ==================== メイン2カラムレイアウト ==================== -->
+  <main class="print-layout max-w-[1640px] mx-auto px-3 sm:px-5 pt-4 grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+
+    <!-- 左カラム：月間シフト表（月〜金 週ブロック） -->
+    <section id="panel-calendar" class="lg:col-span-7 xl:col-span-8 space-y-4">
+      <div id="weeksContainer" class="space-y-4"></div>
+    </section>
+
+    <!-- 右カラム：赤エラー・黄色注意・当月集計・各週集計・順番表 -->
+    <aside class="lg:col-span-5 xl:col-span-4 space-y-4">
+
+      <!-- 1. 赤エラー一覧（必須修正） -->
+      <div id="panel-errors" class="no-print bg-white dark:bg-slate-900 border border-rose-200 dark:border-rose-900/70 rounded-2xl p-3.5 shadow-sm">
+        <div class="flex items-center justify-between mb-2">
+          <h2 class="text-xs font-extrabold text-rose-700 dark:text-rose-400 flex items-center gap-1.5">
+            <span>⛔ 赤エラー一覧（必須修正）</span>
+          </h2>
+          <span id="redCountPill" class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300">0件</span>
+        </div>
+        <div id="redErrorListContainer" class="space-y-1.5 max-h-56 overflow-y-auto pr-1 text-xs"></div>
+      </div>
+
+      <!-- 2. 黄色注意一覧（確認） -->
+      <div id="panel-warnings" class="no-print bg-white dark:bg-slate-900 border border-amber-200 dark:border-amber-900/70 rounded-2xl p-3.5 shadow-sm">
+        <div class="flex items-center justify-between mb-2">
+          <h2 class="text-xs font-extrabold text-amber-700 dark:text-amber-400 flex items-center gap-1.5">
+            <span>⚠️ 黄色注意一覧（隔週交互・同曜日入替）</span>
+          </h2>
+          <span id="yellowCountPill" class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">0件</span>
+        </div>
+        <div id="yellowWarningListContainer" class="space-y-1.5 max-h-48 overflow-y-auto pr-1 text-xs"></div>
+      </div>
+
+      <!-- 3. 集計枠①：当月の各作業回数 -->
+      <div id="panel-monthly" class="print-card bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 shadow-sm">
+        <div class="flex items-center justify-between mb-2">
+          <h2 class="text-xs font-extrabold text-emerald-700 dark:text-emerald-400">📊 当月の作業回数</h2>
+          <span id="monthlyTotalLabel" class="text-[11px] font-bold text-slate-500 dark:text-slate-400">合計 0</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="print-table w-full text-center border-collapse text-[11px]">
+            <thead>
+              <tr class="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-b border-slate-200 dark:border-slate-700">
+                <th class="py-1.5 px-1.5 text-left font-bold">名前</th>
+                <th class="py-1.5 px-1 font-bold">荷受</th>
+                <th class="py-1.5 px-1 font-bold">入庫</th>
+                <th class="py-1.5 px-1 font-bold">サブ</th>
+                <th class="py-1.5 px-1 font-bold">検品1</th>
+                <th class="py-1.5 px-1 font-bold">検品2</th>
+                <th class="py-1.5 px-1 font-bold">ケース</th>
+                <th class="py-1.5 px-1.5 font-extrabold text-emerald-700 dark:text-emerald-400">合計</th>
+              </tr>
+            </thead>
+            <tbody id="monthlySummaryBody" class="divide-y divide-slate-200 dark:divide-slate-800"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 4. 集計枠②：各週の各作業回数 -->
+      <div id="panel-weekly" class="no-print bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 shadow-sm">
+        <div class="flex items-center justify-between mb-2">
+          <h2 class="text-xs font-extrabold text-sky-700 dark:text-sky-400">📅 各週の作業回数</h2>
+          <span class="text-[10px] text-amber-600 dark:text-amber-400 font-bold">※週検品2回以上を強調</span>
+        </div>
+        <div id="weekSelectorTabs" class="flex flex-wrap gap-1 mb-2.5"></div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-center border-collapse text-[11px]">
+            <thead>
+              <tr class="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-b border-slate-200 dark:border-slate-700">
+                <th class="py-1.5 px-1.5 text-left font-bold">名前</th>
+                <th class="py-1.5 px-1 font-bold">荷受</th>
+                <th class="py-1.5 px-1 font-bold">入庫</th>
+                <th class="py-1.5 px-1 font-bold">サブ</th>
+                <th class="py-1.5 px-1 font-bold">検品1</th>
+                <th class="py-1.5 px-1 font-bold">検品2</th>
+                <th class="py-1.5 px-1 font-bold">ケース</th>
+                <th class="py-1.5 px-1.5 font-extrabold text-sky-700 dark:text-sky-400">合計</th>
+              </tr>
+            </thead>
+            <tbody id="weeklySummaryBody" class="divide-y divide-slate-200 dark:divide-slate-800"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 5. 順番表①＆②（月またぎ自動集計） -->
+      <div id="panel-rotations" class="no-print space-y-4">
+
+        <!-- 順番表①：週間検品2回以上の順番表 -->
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 shadow-sm">
+          <div class="flex items-center justify-between mb-2">
+            <h2 class="text-xs font-extrabold text-amber-700 dark:text-amber-400">🔄 週間検品2回以上 順番表</h2>
+            <span class="text-[10px] text-slate-500">古い/未実施が優先</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-[11px]">
+              <thead>
+                <tr class="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-b border-slate-200 dark:border-slate-700">
+                  <th class="py-1.5 px-2 font-bold">名前</th>
+                  <th class="py-1.5 px-1.5 text-center font-bold">累計</th>
+                  <th class="py-1.5 px-2 font-bold">最終担当週</th>
+                  <th class="py-1.5 px-1.5 text-center font-bold">順</th>
+                </tr>
+              </thead>
+              <tbody id="doubleInspectRotationBody" class="divide-y divide-slate-200 dark:divide-slate-800"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- 順番表②：月間ケース担当の順番表 -->
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 shadow-sm">
+          <div class="flex items-center justify-between mb-2">
+            <h2 class="text-xs font-extrabold text-purple-700 dark:text-purple-400">📦 月間ケース担当 順番表</h2>
+            <span class="text-[10px] text-slate-500">古い/未実施が優先</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-[11px]">
+              <thead>
+                <tr class="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-b border-slate-200 dark:border-slate-700">
+                  <th class="py-1.5 px-2 font-bold">名前</th>
+                  <th class="py-1.5 px-1.5 text-center font-bold">当月</th>
+                  <th class="py-1.5 px-1.5 text-center font-bold">累計</th>
+                  <th class="py-1.5 px-2 font-bold">最終担当日</th>
+                  <th class="py-1.5 px-1.5 text-center font-bold">順</th>
+                </tr>
+              </thead>
+              <tbody id="caseRotationBody" class="divide-y divide-slate-200 dark:divide-slate-800"></tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+    </aside>
+  </main>
+
+  <!-- ==================== モーダル1：休み設定（10名×4択：なし/フル/午前/午後） ==================== -->
+  <div id="offDayModal" class="no-print hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-3">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 w-full max-w-md rounded-2xl p-4 space-y-3 shadow-2xl max-h-[88vh] flex flex-col">
+      <div class="flex items-center justify-between shrink-0">
+        <h3 class="text-sm font-extrabold"><span id="offModalDateLabel" class="text-emerald-600 dark:text-emerald-400"></span> の休み設定</h3>
+        <button type="button" onclick="closeOffModal()" class="text-slate-400 hover:text-slate-600 dark:hover:text-white text-lg px-2">✕</button>
+      </div>
+      <p class="text-[11px] text-slate-500 dark:text-slate-400 shrink-0">
+        フル＝全作業不可 ／ 午前＝荷受・入庫・ケース・検品1不可 ／ 午後＝荷受・入庫・ケース・検品2不可
+      </p>
+
+      <div id="offModalStaffList" class="overflow-y-auto space-y-1.5 pr-1 flex-1"></div>
+
+      <div class="flex gap-2 pt-2 border-t border-slate-200 dark:border-slate-800 shrink-0">
+        <button type="button" onclick="clearOffForActiveDate()" class="flex-1 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold">全員「なし」にする</button>
+        <button type="button" onclick="closeOffModal()" class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold">完了</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== モーダル2：作業クリア確認（休み・ケース・祝日は保護） ==================== -->
+  <div id="clearWorkModal" class="no-print hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 w-full max-w-sm rounded-2xl p-4 space-y-4 shadow-2xl">
+      <h3 class="text-sm font-extrabold text-slate-900 dark:text-white">🧹 作業枠のクリア</h3>
+      <p id="clearWorkModalDesc" class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed"></p>
+      <div class="flex gap-2">
+        <button type="button" onclick="closeClearWorkModal()" class="flex-1 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold">キャンセル</button>
+        <button type="button" onclick="confirmClearWorkOnly()" class="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-extrabold">作業だけクリア</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== モーダル3：バックアップ / 復元 ==================== -->
+  <div id="backupModal" class="no-print hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 w-full max-w-md rounded-2xl p-4 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-extrabold">データのバックアップ・復元</h3>
+        <button type="button" onclick="closeBackupModal()" class="text-slate-400 hover:text-slate-600 dark:hover:text-white text-lg px-2">✕</button>
+      </div>
+      <p class="text-[11px] text-slate-500 dark:text-slate-400">全月のシフトデータは日付キー（YYYY-MM-DD）で端末に自動保存されます。引き継ぎ・保管用としてJSONをコピーできます。</p>
+      <button type="button" onclick="copyBackupJson()" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs">
+        バックアップJSONをコピー
+      </button>
+      <div class="pt-3 border-t border-slate-200 dark:border-slate-800 space-y-2">
+        <label class="block text-xs font-bold">バックアップから復元</label>
+        <textarea id="restoreJsonInput" rows="4" placeholder="コピーしたJSONテキストをここに貼り付け..." class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl p-2.5 text-xs focus:outline-none focus:border-emerald-500"></textarea>
+        <button type="button" onclick="restoreBackupJson()" class="w-full py-2.5 rounded-xl bg-slate-800 dark:bg-slate-700 hover:bg-slate-700 text-white font-extrabold text-xs">
+          この内容で復元する
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ==================== 定数・マスター ====================
+    const STORAGE_KEY = 'shift_flow_flat_v1';
+    const THEME_KEY = 'shift_flow_theme_v1';
+
+    // スタッフ10名（固定）
+    const STAFF_LIST = ['生田', '太田', '幸山', '重政', '田中', '寺田', '野崎', '松井', '横山', '渡邉'];
+
+    // 6つの作業枠（＋7行目に休み）
+    const WORK_SLOTS = [
+      { key: 'uke',   label: '荷受け',       short: '荷受' },
+      { key: 'nyuko', label: '入庫',         short: '入庫' },
+      { key: 'sub',   label: 'サブ',         short: 'サブ' },
+      { key: 'ken1',  label: '検品1 (午前)', short: '検品1' },
+      { key: 'ken2',  label: '検品2 (午後)', short: '検品2' },
+      { key: 'case',  label: 'ケース',       short: 'ケース' }
+    ];
+
+    const AM_ONLY_STAFF = ['重政', '太田'];
+    const NO_INSPECT_STAFF = ['野崎'];
+    const MON_PM_ALLOWED = ['横山', '幸山', '田中', '生田', '渡邉'];
+
+    // ==================== アプリ状態 ====================
+    // フラット構造: { "YYYY-MM-DD": { uke, nyuko, sub, ken1, ken2, case, offFull:[], offAm:[], offPm:[], holiday:false } }
+    let shiftStore = {};
+    const todayObj = new Date();
+    let currentYear = todayObj.getFullYear();
+    let currentMonth = todayObj.getMonth() + 1;
+    let activeWeekIndex = 0;
+    let activeOffDateStr = null;
+
+    // ==================== 永続化・正規化・テーマ ====================
+    function normalizeRecord(raw) {
+      if (!raw || typeof raw !== 'object') {
+        return { uke: '', nyuko: '', sub: '', ken1: '', ken2: '', case: '', offFull: [], offAm: [], offPm: [], holiday: false };
+      }
+      return {
+        uke: raw.uke || '',
+        nyuko: raw.nyuko || '',
+        sub: raw.sub || '',
+        ken1: raw.ken1 || '',
+        ken2: raw.ken2 || '',
+        case: raw.case || '',
+        offFull: Array.isArray(raw.offFull) ? raw.offFull.slice() : [],
+        offAm: Array.isArray(raw.offAm) ? raw.offAm.slice() : [],
+        offPm: Array.isArray(raw.offPm) ? raw.offPm.slice() : [],
+        holiday: Boolean(raw.holiday)
+      };
+    }
+
+    function loadStore() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object') {
+            shiftStore = {};
+            Object.keys(parsed).forEach(ds => {
+              shiftStore[ds] = normalizeRecord(parsed[ds]);
+            });
+          }
+        }
+      } catch (e) {
+        console.error('loadStore error:', e);
+      }
+    }
+
+    function saveStore() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(shiftStore));
+      } catch (e) {
+        console.error('saveStore error:', e);
+      }
+    }
+
+    function initTheme() {
+      const saved = localStorage.getItem(THEME_KEY);
+      const isDark = saved === 'dark';
+      document.documentElement.classList.toggle('dark', isDark);
+      document.getElementById('themeToggleBtn').textContent = isDark ? '☀️' : '🌙';
+    }
+
+    function toggleTheme() {
+      const isDark = !document.documentElement.classList.contains('dark');
+      document.documentElement.classList.toggle('dark', isDark);
+      localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light');
+      document.getElementById('themeToggleBtn').textContent = isDark ? '☀️' : '🌙';
+    }
+
+    // ==================== 日付・稼働日ユーティリティ ====================
+    function formatDateStr(d) {
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function parseDateStr(dateStr) {
+      const [y, m, d] = dateStr.split('-').map(Number);
+      return new Date(y, m - 1, d);
+    }
+
+    function addDaysStr(dateStr, days) {
+      const dt = parseDateStr(dateStr);
+      dt.setDate(dt.getDate() + days);
+      return formatDateStr(dt);
+    }
+
+    function getMondayStr(dateStr) {
+      const dt = parseDateStr(dateStr);
+      const dow = dt.getDay();
+      const diff = dow === 0 ? -6 : 1 - dow;
+      dt.setDate(dt.getDate() + diff);
+      return formatDateStr(dt);
+    }
+
+    function getWeekdaysFromMonday(monStr) {
+      const arr = [];
+      for (let i = 0; i < 5; i++) arr.push(addDaysStr(monStr, i));
+      return arr;
+    }
+
+    function getDayRecordFrom(store, dateStr) {
+      return normalizeRecord(store[dateStr]);
+    }
+
+    function getDayRecord(dateStr) {
+      return getDayRecordFrom(shiftStore, dateStr);
+    }
+
+    function ensureDayRecord(dateStr) {
+      if (!shiftStore[dateStr]) shiftStore[dateStr] = normalizeRecord(null);
+      else shiftStore[dateStr] = normalizeRecord(shiftStore[dateStr]);
+      return shiftStore[dateStr];
+    }
+
+    // 直前の稼働日（土日および祝日をスキップした前の平日）を取得
+    function getPrevWorkingDayStr(dateStr, store = shiftStore) {
+      let cur = dateStr;
+      for (let guard = 0; guard < 20; guard++) {
+        const dt = parseDateStr(cur);
+        const dow = dt.getDay();
+        dt.setDate(dt.getDate() - (dow === 1 ? 3 : 1));
+        cur = formatDateStr(dt);
+        const rec = getDayRecordFrom(store, cur);
+        if (!rec.holiday) return cur;
+      }
+      return cur;
+    }
+
+    function getMonthWeeks(year, month) {
+      const firstOfMonth = new Date(year, month - 1, 1);
+      const lastOfMonth = new Date(year, month, 0);
+      let monStr = getMondayStr(formatDateStr(firstOfMonth));
+      const lastStr = formatDateStr(lastOfMonth);
+
+      const weeks = [];
+      while (monStr <= lastStr) {
+        const days = getWeekdaysFromMonday(monStr).map((ds, idx) => {
+          const dt = parseDateStr(ds);
+          return {
+            dateStr: ds,
+            dayNum: dt.getDate(),
+            dow: idx + 1, // 1:月 〜 5:金
+            inMonth: dt.getFullYear() === year && (dt.getMonth() + 1) === month
+          };
+        });
+        if (days.some(d => d.inMonth)) {
+          weeks.push({ monStr, days });
+        }
+        monStr = addDaysStr(monStr, 7);
+      }
+      return weeks;
+    }
+
+    // ==================== リアルタイム検証エンジン（赤13項目＋黄3項目） ====================
+    function validateMonth(year, month, store = shiftStore) {
+      const weeks = getMonthWeeks(year, month);
+      const monthKey = `${year}-${String(month).padStart(2, '0')}`;
+      const monthDays = [];
+      weeks.forEach(w => w.days.forEach(d => { if (d.inMonth) monthDays.push(d); }));
+
+      const cellStatus = {};
+      const redErrors = [];
+      const yellowWarnings = [];
+
+      function flagCell(dateStr, slotKey, level, msg) {
+        const k = `${dateStr}:${slotKey}`;
+        if (!cellStatus[k]) cellStatus[k] = { red: [], yellow: [] };
+        if (!cellStatus[k][level].includes(msg)) cellStatus[k][level].push(msg);
+      }
+
+      function addRed(dateStr, staff, message, slots) {
+        const dayPart = `${Number(dateStr.slice(5, 7))}/${Number(dateStr.slice(8, 10))}`;
+        redErrors.push({ dateStr, dayPart, staff, message });
+        slots.forEach(s => flagCell(dateStr, s, 'red', message));
+      }
+
+      function addYellow(dateStr, staff, message, slots) {
+        const dayPart = `${Number(dateStr.slice(5, 7))}/${Number(dateStr.slice(8, 10))}`;
+        yellowWarnings.push({ dateStr, dayPart, staff, message });
+        slots.forEach(s => flagCell(dateStr, s, 'yellow', message));
+      }
+
+      const ukeNyukoPairs = {};
+      const kenPairs = {};
+
+      // --- 日単位のチェック ---
+      monthDays.forEach(d => {
+        const dateStr = d.dateStr;
+        const dow = d.dow;
+        const rec = getDayRecordFrom(store, dateStr);
+        if (rec.holiday) return; // 祝日は休業日のためスキップ
+
+        // 13-a. 同日兼務
+        const staffSlots = {};
+        WORK_SLOTS.forEach(s => {
+          const name = rec[s.key];
+          if (name) {
+            if (!staffSlots[name]) staffSlots[name] = [];
+            staffSlots[name].push(s.key);
+          }
+        });
+        Object.keys(staffSlots).forEach(name => {
+          if (staffSlots[name].length >= 2) {
+            addRed(dateStr, name, '同日に複数の作業枠へ重複割当されています', staffSlots[name]);
+          }
+        });
+
+        // 13-b. 休み（フル・午前・午後）と作業の重複
+        STAFF_LIST.forEach(name => {
+          const inFull = rec.offFull.includes(name);
+          const inAm = rec.offAm.includes(name);
+          const inPm = rec.offPm.includes(name);
+          const assigned = staffSlots[name] || [];
+          if (!inFull && !inAm && !inPm) return;
+          if (assigned.length === 0) return;
+
+          if (inFull) {
+            addRed(dateStr, name, '「1日休み（フル）」のため作業割当は不可です', [...assigned, 'off']);
+          } else {
+            const forbiddenCommon = assigned.filter(k => k === 'uke' || k === 'nyuko' || k === 'case');
+            if (forbiddenCommon.length > 0) {
+              const kindLabel = inAm ? '午前休み' : '午後休み';
+              addRed(dateStr, name, `「${kindLabel}」のため荷受け・入庫・ケースは不可です`, [...forbiddenCommon, 'off']);
+            }
+            if (inAm && assigned.includes('ken1')) {
+              addRed(dateStr, name, '「午前休み」のため「検品1(午前)」は不可です', ['ken1', 'off']);
+            }
+            if (inPm && assigned.includes('ken2')) {
+              addRed(dateStr, name, '「午後休み」のため「検品2(午後)」は不可です', ['ken2', 'off']);
+            }
+          }
+        });
+
+        // 1. 重政・太田の検品2禁止
+        if (rec.ken2 && AM_ONLY_STAFF.includes(rec.ken2)) {
+          addRed(dateStr, rec.ken2, '午前のみ勤務のため「検品2」は不可', ['ken2']);
+        }
+
+        // 2. 野崎の検品1・検品2禁止
+        if (rec.ken1 && NO_INSPECT_STAFF.includes(rec.ken1)) {
+          addRed(dateStr, rec.ken1, '検品不可スタッフのため「検品1」は不可', ['ken1']);
+        }
+        if (rec.ken2 && NO_INSPECT_STAFF.includes(rec.ken2)) {
+          addRed(dateStr, rec.ken2, '検品不可スタッフのため「検品2」は不可', ['ken2']);
+        }
+
+        // 3 & 4. 重政＆太田 / 渡邉＆野崎 の同日荷受け・入庫禁止 + 5用ペア集計
+        if (rec.uke && rec.nyuko) {
+          const pairKey = [rec.uke, rec.nyuko].sort().join('|');
+          if (pairKey === ['重政', '太田'].sort().join('|')) {
+            addRed(dateStr, '重政・太田', '重政と太田の同日「荷受け・入庫」は禁止', ['uke', 'nyuko']);
+          }
+          if (pairKey === ['渡邉', '野崎'].sort().join('|')) {
+            addRed(dateStr, '渡邉・野崎', '渡邉と野崎の同日「荷受け・入庫」は禁止', ['uke', 'nyuko']);
+          }
+          if (rec.uke !== rec.nyuko) {
+            if (!ukeNyukoPairs[pairKey]) ukeNyukoPairs[pairKey] = [];
+            ukeNyukoPairs[pairKey].push(dateStr);
+          }
+        }
+
+        // 5用ペア集計（検品1・検品2）
+        if (rec.ken1 && rec.ken2 && rec.ken1 !== rec.ken2) {
+          const kPair = [rec.ken1, rec.ken2].sort().join('|');
+          if (!kenPairs[kPair]) kenPairs[kPair] = [];
+          kenPairs[kPair].push(dateStr);
+        }
+
+        // 7. 月曜検品2制限
+        if (dow === 1 && rec.ken2 && !MON_PM_ALLOWED.includes(rec.ken2)) {
+          addRed(dateStr, rec.ken2, '月曜「検品2」は横山・幸山・田中・生田・渡邉のみ可', ['ken2']);
+        }
+
+        // 8. 火曜検品1制限
+        if (dow === 2 && rec.ken1 && MON_PM_ALLOWED.includes(rec.ken1)) {
+          addRed(dateStr, rec.ken1, '火曜「検品1(午前)」は横山・幸山・田中・生田・渡邉は不可', ['ken1']);
+        }
+
+        // 直前の稼働日（金→月・祝日跨ぎ対応）
+        const prevDateStr = getPrevWorkingDayStr(dateStr, store);
+        const prevRec = getDayRecordFrom(store, prevDateStr);
+        const prevLabel = `${Number(prevDateStr.slice(5, 7))}/${Number(prevDateStr.slice(8, 10))}`;
+
+        // 6. 検品連日（検品1・2区別なし）
+        const prevInspectStaff = [prevRec.ken1, prevRec.ken2].filter(Boolean);
+        ['ken1', 'ken2'].forEach(slotKey => {
+          const name = rec[slotKey];
+          if (name && prevInspectStaff.includes(name)) {
+            addRed(dateStr, name, `前稼働日(${prevLabel})から検品が連日になっています`, [slotKey]);
+            if (prevDateStr.startsWith(monthKey)) {
+              if (prevRec.ken1 === name) flagCell(prevDateStr, 'ken1', 'red', '翌稼働日と検品が連日');
+              if (prevRec.ken2 === name) flagCell(prevDateStr, 'ken2', 'red', '翌稼働日と検品が連日');
+            }
+          }
+        });
+
+        // 10. 2日連続同一作業（検品以外：検品は6で既に連日チェック済み）
+        WORK_SLOTS.forEach(s => {
+          const name = rec[s.key];
+          if (name && prevRec[s.key] === name && s.key !== 'ken1' && s.key !== 'ken2') {
+            addRed(dateStr, name, `前稼働日(${prevLabel})と2日連続で「${s.short}」になっています`, [s.key]);
+            if (prevDateStr.startsWith(monthKey)) {
+              flagCell(prevDateStr, s.key, 'red', `翌稼働日と2日連続「${s.short}」`);
+            }
+          }
+        });
+
+        // 9. 月曜・火曜の検品・ケース担当者が翌日（火曜・水曜）に荷受けになるのを禁止
+        if ((dow === 2 || dow === 3) && rec.uke) {
+          const yestDateStr = addDaysStr(dateStr, -1);
+          const yestRec = getDayRecordFrom(store, yestDateStr);
+          if (!yestRec.holiday) {
+            const name = rec.uke;
+            const triggers = [];
+            if (yestRec.ken1 === name) triggers.push('ken1');
+            if (yestRec.ken2 === name) triggers.push('ken2');
+            if (yestRec.case === name) triggers.push('case');
+            if (triggers.length > 0) {
+              const prevDowName = dow === 2 ? '月曜' : '火曜';
+              addRed(dateStr, name, `${prevDowName}に検品/ケース担当のため翌日「荷受け」は禁止`, ['uke']);
+              if (yestDateStr.startsWith(monthKey)) {
+                triggers.forEach(tk => flagCell(yestDateStr, tk, 'red', '翌日荷受けと禁止組合せ'));
+              }
+            }
+          }
+        }
+
+        // 11 & 黄3. 週またぎ同曜日（7日前と当日）
+        const lastWeekDateStr = addDaysStr(dateStr, -7);
+        const lwRec = getDayRecordFrom(store, lastWeekDateStr);
+        if (!lwRec.holiday) {
+          const lwLabel = `${Number(lastWeekDateStr.slice(5, 7))}/${Number(lastWeekDateStr.slice(8, 10))}`;
+          WORK_SLOTS.forEach(s => {
+            const name = rec[s.key];
+            if (name && lwRec[s.key] === name) {
+              addRed(dateStr, name, `先週同曜日(${lwLabel})と同じ作業「${s.short}」になっています`, [s.key]);
+              if (lastWeekDateStr.startsWith(monthKey)) {
+                flagCell(lastWeekDateStr, s.key, 'red', `翌週同曜日と同じ「${s.short}」`);
+              }
+            }
+          });
+          if (rec.ken1 && lwRec.ken2 === rec.ken1) {
+            addYellow(dateStr, rec.ken1, `先週同曜日(${lwLabel})の「検品2」から今週同曜日「検品1」に入替`, ['ken1']);
+          }
+          if (rec.ken2 && lwRec.ken1 === rec.ken2) {
+            addYellow(dateStr, rec.ken2, `先週同曜日(${lwLabel})の「検品1」から今週同曜日「検品2」に入替`, ['ken2']);
+          }
+        }
+      });
+
+      // 5. 同月ペア重複（2回以上）
+      Object.keys(ukeNyukoPairs).forEach(pairKey => {
+        const dates = ukeNyukoPairs[pairKey];
+        if (dates.length >= 2) {
+          const pairLabel = pairKey.replace('|', '・');
+          dates.forEach(ds => addRed(ds, pairLabel, `同月内で「荷受け・入庫」同一ペアが${dates.length}回重複`, ['uke', 'nyuko']));
+        }
+      });
+      Object.keys(kenPairs).forEach(pairKey => {
+        const dates = kenPairs[pairKey];
+        if (dates.length >= 2) {
+          const pairLabel = pairKey.replace('|', '・');
+          dates.forEach(ds => addRed(ds, pairLabel, `同月内で「検品1・検品2」同一ペアが${dates.length}回重複`, ['ken1', 'ken2']));
+        }
+      });
+
+      // --- 週単位のチェック（月またぎ含む） ---
+      weeks.forEach(w => {
+        const curWeekDates = getWeekdaysFromMonday(w.monStr);
+        const prevWeekDates = getWeekdaysFromMonday(addDaysStr(w.monStr, -7));
+
+        // 12. 同週内に検品1が2回以上、または検品2が2回以上 → 赤エラー
+        const ken1DatesByStaff = {};
+        const ken2DatesByStaff = {};
+        curWeekDates.forEach(ds => {
+          const r = getDayRecordFrom(store, ds);
+          if (r.holiday) return;
+          if (r.ken1) {
+            if (!ken1DatesByStaff[r.ken1]) ken1DatesByStaff[r.ken1] = [];
+            ken1DatesByStaff[r.ken1].push(ds);
+          }
+          if (r.ken2) {
+            if (!ken2DatesByStaff[r.ken2]) ken2DatesByStaff[r.ken2] = [];
+            ken2DatesByStaff[r.ken2].push(ds);
+          }
+        });
+
+        Object.keys(ken1DatesByStaff).forEach(name => {
+          const dates = ken1DatesByStaff[name];
+          if (dates.length >= 2) {
+            dates.forEach(ds => {
+              if (ds.startsWith(monthKey)) addRed(ds, name, `同じ週に「検品1」が${dates.length}回入っています`, ['ken1']);
+            });
+          }
+        });
+        Object.keys(ken2DatesByStaff).forEach(name => {
+          const dates = ken2DatesByStaff[name];
+          if (dates.length >= 2) {
+            dates.forEach(ds => {
+              if (ds.startsWith(monthKey)) addRed(ds, name, `同じ週に「検品2」が${dates.length}回入っています`, ['ken2']);
+            });
+          }
+        });
+
+        // 黄1 & 黄2. 隔週交互ルール（荷受け⇔入庫、検品1⇔検品2）
+        const prevWeekFlags = {};
+        STAFF_LIST.forEach(n => prevWeekFlags[n] = { uke: false, nyuko: false, ken1: false, ken2: false });
+        prevWeekDates.forEach(ds => {
+          const r = getDayRecordFrom(store, ds);
+          if (r.holiday) return;
+          if (r.uke && prevWeekFlags[r.uke]) prevWeekFlags[r.uke].uke = true;
+          if (r.nyuko && prevWeekFlags[r.nyuko]) prevWeekFlags[r.nyuko].nyuko = true;
+          if (r.ken1 && prevWeekFlags[r.ken1]) prevWeekFlags[r.ken1].ken1 = true;
+          if (r.ken2 && prevWeekFlags[r.ken2]) prevWeekFlags[r.ken2].ken2 = true;
+        });
+
+        w.days.forEach(d => {
+          if (!d.inMonth) return;
+          const r = getDayRecordFrom(store, d.dateStr);
+          if (r.holiday) return;
+          if (r.uke && prevWeekFlags[r.uke]?.uke) addYellow(d.dateStr, r.uke, '前週も「荷受け」担当（隔週交互ルール注意）', ['uke']);
+          if (r.nyuko && prevWeekFlags[r.nyuko]?.nyuko) addYellow(d.dateStr, r.nyuko, '前週も「入庫」担当（隔週交互ルール注意）', ['nyuko']);
+          // ★重政・太田は検品1のみ担当のため、連続週の検品1でも黄色注意の対象外とする
+          if (r.ken1 && !AM_ONLY_STAFF.includes(r.ken1) && prevWeekFlags[r.ken1]?.ken1) {
+            addYellow(d.dateStr, r.ken1, '前週も「検品1」担当（隔週交互ルール注意）', ['ken1']);
+          }
+          if (r.ken2 && prevWeekFlags[r.ken2]?.ken2) addYellow(d.dateStr, r.ken2, '前週も「検品2」担当（隔週交互ルール注意）', ['ken2']);
+        });
+      });
+
+      return { cellStatus, redErrors, yellowWarnings, weeks };
+    }
+
+    // ==================== おまかせ自動シフト作成エンジン（2段階最適化） ====================
+    function getDoubleInspectPriorityMap(store) {
+      // 週間検品2回以上の直近担当週が古い／未実施の人ほど優先度が高い（小さい値）
+      const weekInspectMap = {};
+      const stats = {};
+      STAFF_LIST.forEach(n => stats[n] = { count: 0, latestMon: '0000-00-00' });
+
+      Object.keys(store).sort().forEach(ds => {
+        const rec = getDayRecordFrom(store, ds);
+        if (rec.holiday) return;
+        const monStr = getMondayStr(ds);
+        if (!weekInspectMap[monStr]) weekInspectMap[monStr] = {};
+        if (rec.ken1 && STAFF_LIST.includes(rec.ken1)) weekInspectMap[monStr][rec.ken1] = (weekInspectMap[monStr][rec.ken1] || 0) + 1;
+        if (rec.ken2 && STAFF_LIST.includes(rec.ken2)) weekInspectMap[monStr][rec.ken2] = (weekInspectMap[monStr][rec.ken2] || 0) + 1;
+      });
+
+      Object.keys(weekInspectMap).sort().forEach(monStr => {
+        const counts = weekInspectMap[monStr];
+        STAFF_LIST.forEach(n => {
+          if ((counts[n] || 0) >= 2) {
+            stats[n].count++;
+            if (monStr > stats[n].latestMon) stats[n].latestMon = monStr;
+          }
+        });
+      });
+
+      const sorted = STAFF_LIST.slice().sort((a, b) => {
+        if (stats[a].latestMon !== stats[b].latestMon) return stats[a].latestMon.localeCompare(stats[b].latestMon);
+        return stats[a].count - stats[b].count;
+      });
+
+      const rank = {};
+      sorted.forEach((n, idx) => rank[n] = idx); // 0が最優先
+      return rank;
+    }
+
+    // 盤面全体の評価関数（赤エラー・黄色注意・回数偏りをスコア化）
+    function evaluateScheduleScore(year, month, store, weeks) {
+      const res = validateMonth(year, month, store);
+      const counts = {};
+      STAFF_LIST.forEach(n => counts[n] = { uke: 0, nyuko: 0, ken1: 0, ken2: 0, total: 0 });
+      weeks.forEach(w => w.days.forEach(d => {
+        if (!d.inMonth) return;
+        const r = getDayRecordFrom(store, d.dateStr);
+        if (r.holiday) return;
+        ['uke', 'nyuko', 'ken1', 'ken2'].forEach(k => {
+          if (r[k] && counts[r[k]]) {
+            counts[r[k]][k]++;
+            counts[r[k]].total++;
+          }
+        });
+      }));
+      const totals = STAFF_LIST.map(n => counts[n].total);
+      const spread = Math.max(...totals) - Math.min(...totals);
+      const kenTotals = STAFF_LIST.filter(n => !NO_INSPECT_STAFF.includes(n)).map(n => counts[n].ken1 + counts[n].ken2);
+      const kenSpread = Math.max(...kenTotals) - Math.min(...kenTotals);
+
+      const score =
+        res.redErrors.length * 100000 +
+        res.yellowWarnings.length * 5000 +
+        spread * 40 +
+        kenSpread * 25;
+
+      return { score, red: res.redErrors.length, yellow: res.yellowWarnings.length, spread };
+    }
+
+    function runAutoSchedule(scope, targetWeekIdx = null) {
+      const weeks = getMonthWeeks(currentYear, currentMonth);
+      const targetDays = [];
+
+      if (scope === 'month') {
+        weeks.forEach(w => w.days.forEach(d => {
+          if (d.inMonth && !getDayRecord(d.dateStr).holiday) targetDays.push(d);
+        }));
+      } else if (scope === 'week' && weeks[targetWeekIdx]) {
+        weeks[targetWeekIdx].days.forEach(d => {
+          if (d.inMonth && !getDayRecord(d.dateStr).holiday) targetDays.push(d);
+        });
+      }
+
+      if (targetDays.length === 0) {
+        showToast('対象の稼働日がありません');
+        return;
+      }
+
+      // 事前にロックされていない（未入力の）対象枠リストを作成
+      const mutableSlots = [];
+      targetDays.forEach(d => {
+        const r = getDayRecord(d.dateStr);
+        ['uke', 'nyuko', 'ken1', 'ken2'].forEach(k => {
+          if (!r[k]) mutableSlots.push({ dateStr: d.dateStr, slotKey: k, dow: d.dow });
+        });
+      });
+
+      if (mutableSlots.length === 0) {
+        showToast('対象の枠はすべて入力済みです');
+        return;
+      }
+
+      const diRank = getDoubleInspectPriorityMap(shiftStore);
+      const TRIALS = 40;
+      let bestStore = null;
+      let bestEval = { score: Infinity, red: Infinity, yellow: Infinity, spread: Infinity };
+
+      // 制約が厳しい順に埋める（検品2 → 検品1 → 荷受け → 入庫）
+      const FILL_ORDER = ['ken2', 'ken1', 'uke', 'nyuko'];
+
+      // === 第1段階：マルチスタート構築 ===
+      for (let t = 0; t < TRIALS; t++) {
+        const simStore = {};
+        Object.keys(shiftStore).forEach(k => { simStore[k] = normalizeRecord(shiftStore[k]); });
+
+        const monthUkeNyukoPairs = {};
+        const monthKenPairs = {};
+        const monthCounts = {};
+        STAFF_LIST.forEach(n => monthCounts[n] = { uke: 0, nyuko: 0, ken1: 0, ken2: 0, total: 0 });
+
+        weeks.forEach(w => w.days.forEach(d => {
+          if (!d.inMonth) return;
+          const r = getDayRecordFrom(simStore, d.dateStr);
+          if (r.holiday) return;
+          ['uke', 'nyuko', 'ken1', 'ken2'].forEach(k => {
+            if (r[k] && monthCounts[r[k]]) {
+              monthCounts[r[k]][k]++;
+              monthCounts[r[k]].total++;
+            }
+          });
+          if (r.uke && r.nyuko && r.uke !== r.nyuko) {
+            const pk = [r.uke, r.nyuko].sort().join('|');
+            monthUkeNyukoPairs[pk] = (monthUkeNyukoPairs[pk] || 0) + 1;
+          }
+          if (r.ken1 && r.ken2 && r.ken1 !== r.ken2) {
+            const pk = [r.ken1, r.ken2].sort().join('|');
+            monthKenPairs[pk] = (monthKenPairs[pk] || 0) + 1;
+          }
+        }));
+
+        targetDays.forEach(d => {
+          const ds = d.dateStr;
+          const dow = d.dow;
+          if (!simStore[ds]) simStore[ds] = normalizeRecord(null);
+          const rec = simStore[ds];
+
+          const prevWorkStr = getPrevWorkingDayStr(ds, simStore);
+          const prevRec = getDayRecordFrom(simStore, prevWorkStr);
+          const yestRec = getDayRecordFrom(simStore, addDaysStr(ds, -1));
+          const lwRec = getDayRecordFrom(simStore, addDaysStr(ds, -7));
+
+          const curMonStr = getMondayStr(ds);
+          const curWeekDates = getWeekdaysFromMonday(curMonStr);
+          const prevWeekDates = getWeekdaysFromMonday(addDaysStr(curMonStr, -7));
+
+          const prevWeekFlags = {};
+          STAFF_LIST.forEach(n => prevWeekFlags[n] = { uke: false, nyuko: false, ken1: false, ken2: false });
+          prevWeekDates.forEach(pds => {
+            const pr = getDayRecordFrom(simStore, pds);
+            if (pr.holiday) return;
+            if (pr.uke && prevWeekFlags[pr.uke]) prevWeekFlags[pr.uke].uke = true;
+            if (pr.nyuko && prevWeekFlags[pr.nyuko]) prevWeekFlags[pr.nyuko].nyuko = true;
+            if (pr.ken1 && prevWeekFlags[pr.ken1]) prevWeekFlags[pr.ken1].ken1 = true;
+            if (pr.ken2 && prevWeekFlags[pr.ken2]) prevWeekFlags[pr.ken2].ken2 = true;
+          });
+
+          const weekKen1Count = {};
+          const weekKen2Count = {};
+          STAFF_LIST.forEach(n => { weekKen1Count[n] = 0; weekKen2Count[n] = 0; });
+          curWeekDates.forEach(wds => {
+            const wr = getDayRecordFrom(simStore, wds);
+            if (wr.holiday) return;
+            if (wr.ken1) weekKen1Count[wr.ken1]++;
+            if (wr.ken2) weekKen2Count[wr.ken2]++;
+          });
+
+          FILL_ORDER.forEach(slotKey => {
+            if (rec[slotKey]) return;
+
+            let bestName = '';
+            let bestCost = Infinity;
+            const shuffled = STAFF_LIST.slice().sort(() => Math.random() - 0.5);
+
+            shuffled.forEach(name => {
+              let cost = Math.random() * 2;
+
+              // === ハード制約（赤エラー相当：+10000） ===
+              if (rec.uke === name || rec.nyuko === name || rec.sub === name || rec.ken1 === name || rec.ken2 === name || rec.case === name) cost += 10000;
+              if (rec.offFull.includes(name)) cost += 10000;
+              if ((slotKey === 'uke' || slotKey === 'nyuko') && (rec.offAm.includes(name) || rec.offPm.includes(name))) cost += 10000;
+              if (slotKey === 'ken1' && rec.offAm.includes(name)) cost += 10000;
+              if (slotKey === 'ken2' && rec.offPm.includes(name)) cost += 10000;
+              if (slotKey === 'ken2' && AM_ONLY_STAFF.includes(name)) cost += 10000;
+              if ((slotKey === 'ken1' || slotKey === 'ken2') && NO_INSPECT_STAFF.includes(name)) cost += 10000;
+              if (dow === 1 && slotKey === 'ken2' && !MON_PM_ALLOWED.includes(name)) cost += 10000;
+              if (dow === 2 && slotKey === 'ken1' && MON_PM_ALLOWED.includes(name)) cost += 10000;
+              if ((slotKey === 'ken1' || slotKey === 'ken2') && (prevRec.ken1 === name || prevRec.ken2 === name)) cost += 10000;
+              if (prevRec[slotKey] === name) cost += 10000;
+              if ((dow === 2 || dow === 3) && slotKey === 'uke' && !yestRec.holiday) {
+                if (yestRec.ken1 === name || yestRec.ken2 === name || yestRec.case === name) cost += 10000;
+              }
+              if (!lwRec.holiday && lwRec[slotKey] === name) cost += 10000;
+              if (slotKey === 'ken1' && weekKen1Count[name] >= 1) cost += 10000;
+              if (slotKey === 'ken2' && weekKen2Count[name] >= 1) cost += 10000;
+
+              if (slotKey === 'uke' && rec.nyuko) {
+                const pk = [name, rec.nyuko].sort().join('|');
+                if (pk === ['重政', '太田'].sort().join('|') || pk === ['渡邉', '野崎'].sort().join('|')) cost += 10000;
+                if ((monthUkeNyukoPairs[pk] || 0) >= 1) cost += 10000;
+              }
+              if (slotKey === 'nyuko' && rec.uke) {
+                const pk = [rec.uke, name].sort().join('|');
+                if (pk === ['重政', '太田'].sort().join('|') || pk === ['渡邉', '野崎'].sort().join('|')) cost += 10000;
+                if ((monthUkeNyukoPairs[pk] || 0) >= 1) cost += 10000;
+              }
+              if (slotKey === 'ken1' && rec.ken2) {
+                const pk = [name, rec.ken2].sort().join('|');
+                if ((monthKenPairs[pk] || 0) >= 1) cost += 10000;
+              }
+              if (slotKey === 'ken2' && rec.ken1) {
+                const pk = [rec.ken1, name].sort().join('|');
+                if ((monthKenPairs[pk] || 0) >= 1) cost += 10000;
+              }
+
+              // === ソフト制約（黄色注意を強く抑制：+800） ===
+              const isExemptKen1 = slotKey === 'ken1' && AM_ONLY_STAFF.includes(name);
+              if (!isExemptKen1 && prevWeekFlags[name][slotKey]) cost += 800;
+
+              // 逆に、前週と交互になる枠（荷受⇔入庫、検品1⇔検品2）はボーナスで優先
+              if (slotKey === 'uke' && prevWeekFlags[name].nyuko) cost -= 40;
+              if (slotKey === 'nyuko' && prevWeekFlags[name].uke) cost -= 40;
+              if (slotKey === 'ken1' && prevWeekFlags[name].ken2) cost -= 45;
+              if (slotKey === 'ken2' && prevWeekFlags[name].ken1) cost -= 45;
+
+              if (!lwRec.holiday) {
+                if (slotKey === 'ken1' && lwRec.ken2 === name) cost += 800;
+                if (slotKey === 'ken2' && lwRec.ken1 === name) cost += 800;
+              }
+
+              // === バランス＆順番表優先度 ===
+              cost += monthCounts[name][slotKey] * 18;
+              cost += monthCounts[name].total * 9;
+              if ((slotKey === 'ken1' && weekKen2Count[name] >= 1) || (slotKey === 'ken2' && weekKen1Count[name] >= 1)) {
+                cost += 15 + (diRank[name] || 0) * 6;
+              }
+
+              if (cost < bestCost) {
+                bestCost = cost;
+                bestName = name;
+              }
+            });
+
+            if (bestName) {
+              rec[slotKey] = bestName;
+              monthCounts[bestName][slotKey]++;
+              monthCounts[bestName].total++;
+              if (slotKey === 'ken1') weekKen1Count[bestName]++;
+              if (slotKey === 'ken2') weekKen2Count[bestName]++;
+              if (slotKey === 'nyuko' && rec.uke && rec.uke !== bestName) {
+                const pk = [rec.uke, bestName].sort().join('|');
+                monthUkeNyukoPairs[pk] = (monthUkeNyukoPairs[pk] || 0) + 1;
+              }
+              if (slotKey === 'uke' && rec.nyuko && rec.nyuko !== bestName) {
+                const pk = [bestName, rec.nyuko].sort().join('|');
+                monthUkeNyukoPairs[pk] = (monthUkeNyukoPairs[pk] || 0) + 1;
+              }
+              if (slotKey === 'ken1' && rec.ken2 && rec.ken2 !== bestName) {
+                const pk = [bestName, rec.ken2].sort().join('|');
+                monthKenPairs[pk] = (monthKenPairs[pk] || 0) + 1;
+              }
+              if (slotKey === 'ken2' && rec.ken1 && rec.ken1 !== bestName) {
+                const pk = [rec.ken1, bestName].sort().join('|');
+                monthKenPairs[pk] = (monthKenPairs[pk] || 0) + 1;
+              }
+            }
+          });
+        });
+
+        const ev = evaluateScheduleScore(currentYear, currentMonth, simStore, weeks);
+        if (ev.score < bestEval.score) {
+          bestEval = ev;
+          bestStore = simStore;
+          if (ev.red === 0 && ev.yellow === 0 && ev.spread <= 2) break;
+        }
+      }
+
+      // === 第2段階：局所探索（スワップ＆単一変更で赤・黄エラーを徹底削減） ===
+      if (bestStore && (bestEval.red > 0 || bestEval.yellow > 0 || bestEval.spread > 2)) {
+        const startTime = performance.now();
+        const MAX_ITER = 2500;
+        const TIME_LIMIT_MS = 280; // 0.28秒以内に必ず収める
+        let curEval = bestEval;
+
+        for (let iter = 0; iter < MAX_ITER; iter++) {
+          if ((iter & 31) === 0 && (performance.now() - startTime) > TIME_LIMIT_MS) break;
+          if (curEval.red === 0 && curEval.yellow === 0 && curEval.spread <= 2) break;
+
+          const moveType = Math.random();
+          let undo = null;
+
+          if (moveType < 0.45) {
+            // 1. 単一枠のスタッフ変更
+            const s = mutableSlots[Math.floor(Math.random() * mutableSlots.length)];
+            const oldVal = bestStore[s.dateStr][s.slotKey];
+            const newVal = STAFF_LIST[Math.floor(Math.random() * STAFF_LIST.length)];
+            if (newVal === oldVal) continue;
+            bestStore[s.dateStr][s.slotKey] = newVal;
+            undo = () => { bestStore[s.dateStr][s.slotKey] = oldVal; };
+          } else {
+            // 2. 異なる2枠（同日内スワップまたは異日間スワップ）の入れ替え
+            if (mutableSlots.length < 2) continue;
+            const i1 = Math.floor(Math.random() * mutableSlots.length);
+            let i2 = Math.floor(Math.random() * mutableSlots.length);
+            if (i1 === i2) continue;
+            const s1 = mutableSlots[i1];
+            const s2 = mutableSlots[i2];
+            const v1 = bestStore[s1.dateStr][s1.slotKey];
+            const v2 = bestStore[s2.dateStr][s2.slotKey];
+            if (v1 === v2) continue;
+            bestStore[s1.dateStr][s1.slotKey] = v2;
+            bestStore[s2.dateStr][s2.slotKey] = v1;
+            undo = () => {
+              bestStore[s1.dateStr][s1.slotKey] = v1;
+              bestStore[s2.dateStr][s2.slotKey] = v2;
+            };
+          }
+
+          const nextEval = evaluateScheduleScore(currentYear, currentMonth, bestStore, weeks);
+          if (nextEval.score < curEval.score) {
+            curEval = nextEval;
+          } else {
+            undo();
+          }
+        }
+        bestEval = curEval;
+      }
+
+      if (bestStore) {
+        shiftStore = bestStore;
+        saveStore();
+        renderAll();
+        showToast(`✨ ${mutableSlots.length}枠を作成完了！ 赤エラー: ${bestEval.red}件 / 黄色注意: ${bestEval.yellow}件`);
+      }
+    }
+
+    // ==================== 描画処理 ====================
+    function renderAll() {
+      const mLabel = `${currentYear}年${String(currentMonth).padStart(2, '0')}月`;
+      document.getElementById('currentMonthLabel').textContent = mLabel;
+      document.getElementById('printMonthTitle').textContent = `${mLabel} シフト管理表`;
+
+      const { cellStatus, redErrors, yellowWarnings, weeks } = validateMonth(currentYear, currentMonth);
+      if (activeWeekIndex >= weeks.length) activeWeekIndex = 0;
+
+      renderWeeksGrid(weeks, cellStatus);
+      renderAlertPanels(redErrors, yellowWarnings);
+      renderMonthlySummary(weeks);
+      renderWeeklySummary(weeks);
+      renderRotationTables();
+    }
+
+    function renderWeeksGrid(weeks, cellStatus) {
+      const container = document.getElementById('weeksContainer');
+      const dowNames = ['月', '火', '水', '木', '金'];
+
+      container.innerHTML = weeks.map((w, wIdx) => {
+        const headerCols = w.days.map((d, i) => {
+          const rec = getDayRecord(d.dateStr);
+          const isHol = d.inMonth && rec.holiday;
+          const dayBadge = d.inMonth
+            ? `<span class="${isHol ? 'text-rose-500' : 'text-emerald-600 dark:text-emerald-400'} font-black ml-1">${String(d.dayNum).padStart(2, '0')}日</span>`
+            : `<span class="text-slate-400 dark:text-slate-600 ml-1">${String(d.dayNum).padStart(2, '0')}日</span>`;
+
+          const holBtn = d.inMonth
+            ? `<button type="button" onclick="toggleHoliday('${d.dateStr}')" class="no-print ml-1 px-1.5 py-0.5 rounded text-[9px] font-extrabold border transition ${
+                isHol
+                  ? 'bg-rose-600 text-white border-rose-600'
+                  : 'bg-white dark:bg-slate-800 text-slate-400 border-slate-300 dark:border-slate-700 hover:text-rose-500'
+              }" title="祝日（休み）を切り替え">祝</button>`
+            : '';
+
+          return `<th class="py-1.5 px-1 text-center border-b border-slate-200 dark:border-slate-700 ${
+            !d.inMonth
+              ? 'bg-slate-100/70 dark:bg-slate-950/50 text-slate-400'
+              : isHol
+                ? 'print-holiday bg-rose-50/70 dark:bg-rose-950/30'
+                : ''
+          }">
+            <div class="text-[11px] font-bold flex items-center justify-center flex-wrap">
+              <span>${dowNames[i]}${dayBadge}</span>${holBtn}
+            </div>
+          </th>`;
+        }).join('');
+
+        const workRowsHtml = WORK_SLOTS.map(slot => {
+          const cells = w.days.map(d => {
+            if (!d.inMonth) {
+              return `<td class="p-1 bg-slate-100/70 dark:bg-slate-950/60 border-l border-slate-200 dark:border-slate-800"></td>`;
+            }
+            const rec = getDayRecord(d.dateStr);
+            if (rec.holiday) {
+              return `<td class="print-holiday p-1 bg-slate-200/70 dark:bg-slate-800/80 border-l border-slate-200 dark:border-slate-800 text-center">
+                <span class="text-[10px] font-bold text-slate-400 dark:text-slate-500">${slot.key === 'uke' ? '祝日休み' : '—'}</span>
+              </td>`;
+            }
+
+            const val = rec[slot.key] || '';
+            const st = cellStatus[`${d.dateStr}:${slot.key}`] || { red: [], yellow: [] };
+            const isRed = st.red.length > 0;
+            const isYellow = !isRed && st.yellow.length > 0;
+            const tooltip = [...st.red.map(m => '[赤] ' + m), ...st.yellow.map(m => '[黄] ' + m)].join('\n');
+
+            const tdClass = isRed
+              ? 'print-err-red bg-rose-100/90 dark:bg-rose-950/70'
+              : isYellow
+                ? 'print-err-yellow bg-amber-100/90 dark:bg-amber-950/60'
+                : '';
+
+            const selectClass = isRed
+              ? 'bg-rose-50 dark:bg-rose-950 text-rose-900 dark:text-rose-100 ring-2 ring-rose-500'
+              : isYellow
+                ? 'bg-amber-50 dark:bg-amber-950 text-amber-900 dark:text-amber-100 ring-2 ring-amber-400'
+                : val
+                  ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white border border-slate-300 dark:border-slate-700 focus:border-emerald-500'
+                  : 'bg-slate-50 dark:bg-slate-900/60 text-slate-400 border border-slate-200 dark:border-slate-800 focus:border-emerald-500';
+
+            const options = `<option value="">--</option>` + STAFF_LIST.map(name =>
+              `<option value="${name}" ${val === name ? 'selected' : ''}>${name}</option>`
+            ).join('');
+
+            return `<td class="p-1 border-l border-slate-200 dark:border-slate-800 ${tdClass}" title="${tooltip}">
+              <select onchange="onSlotChange('${d.dateStr}', '${slot.key}', this.value)" class="w-full rounded-lg px-1.5 py-1.5 text-xs font-bold focus:outline-none transition ${selectClass}">
+                ${options}
+              </select>
+            </td>`;
+          }).join('');
+
+          return `<tr class="border-b border-slate-200 dark:border-slate-800">
+            <th class="py-1.5 px-2 text-left text-[11px] font-extrabold text-slate-700 dark:text-slate-300 bg-slate-50 dark:bg-slate-900/80 whitespace-nowrap w-24">${slot.label}</th>
+            ${cells}
+          </tr>`;
+        }).join('');
+
+        // 休み行（フル＝赤系、午前＝青系、午後＝オレンジ系）
+        const offCells = w.days.map(d => {
+          if (!d.inMonth) {
+            return `<td class="p-1 bg-slate-100/70 dark:bg-slate-950/60 border-l border-slate-200 dark:border-slate-800"></td>`;
+          }
+          const rec = getDayRecord(d.dateStr);
+          if (rec.holiday) {
+            return `<td class="print-holiday p-1 bg-slate-200/70 dark:bg-slate-800/80 border-l border-slate-200 dark:border-slate-800 text-center">
+              <span class="text-[10px] font-bold text-slate-400">—</span>
+            </td>`;
+          }
+
+          const st = cellStatus[`${d.dateStr}:off`] || { red: [], yellow: [] };
+          const isRed = st.red.length > 0;
+
+          const chipsArr = [];
+          rec.offFull.forEach(n => {
+            chipsArr.push(`<span class="print-off-chip inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-rose-100 dark:bg-rose-900/80 text-rose-800 dark:text-rose-200 border border-rose-300 dark:border-rose-700 text-[10px] font-bold"><span class="text-[8px]">フル</span>${n}</span>`);
+          });
+          rec.offAm.forEach(n => {
+            chipsArr.push(`<span class="print-off-chip inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-sky-100 dark:bg-sky-900/80 text-sky-800 dark:text-sky-200 border border-sky-300 dark:border-sky-700 text-[10px] font-bold"><span class="text-[8px]">午前</span>${n}</span>`);
+          });
+          rec.offPm.forEach(n => {
+            chipsArr.push(`<span class="print-off-chip inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-orange-100 dark:bg-orange-900/80 text-orange-800 dark:text-orange-200 border border-orange-300 dark:border-orange-700 text-[10px] font-bold"><span class="text-[8px]">午後</span>${n}</span>`);
+          });
+
+          const chipsHtml = chipsArr.length > 0
+            ? chipsArr.join('')
+            : `<span class="text-[10px] text-slate-400">+ 休み設定</span>`;
+
+          return `<td class="p-1 border-l border-slate-200 dark:border-slate-800 align-top ${isRed ? 'print-err-red bg-rose-100/90 dark:bg-rose-950/70' : ''}" title="${st.red.join('\n')}">
+            <button type="button" onclick="openOffModal('${d.dateStr}')" class="w-full min-h-[30px] rounded-lg p-1 flex flex-wrap gap-1 items-center justify-start text-left transition ${
+              isRed ? 'ring-2 ring-rose-500 bg-rose-50 dark:bg-rose-950' : 'bg-slate-50 dark:bg-slate-900/60 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800'
+            }">
+              ${chipsHtml}
+            </button>
+          </td>`;
+        }).join('');
+
+        return `<div class="print-card bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden shadow-sm">
+          <div class="no-print bg-slate-50 dark:bg-slate-800/80 px-3 py-1.5 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between gap-2">
+            <span class="text-xs font-extrabold text-emerald-700 dark:text-emerald-400">第${wIdx + 1}週</span>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="runAutoSchedule('week', ${wIdx})" class="px-2.5 py-1 rounded-lg bg-emerald-600/15 hover:bg-emerald-600/25 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 text-[10px] font-extrabold active:scale-95 transition">
+                ✨ この週だけおまかせ
+              </button>
+              <button type="button" onclick="selectWeekTab(${wIdx})" class="text-[10px] font-bold text-sky-600 dark:text-sky-400 hover:underline">集計を見る</button>
+            </div>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="print-table w-full min-w-[560px] border-collapse table-fixed">
+              <thead>
+                <tr class="bg-slate-50/70 dark:bg-slate-900">
+                  <th class="py-2 px-2 text-left text-[11px] font-extrabold text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-700 w-24">項目</th>
+                  ${headerCols}
+                </tr>
+              </thead>
+              <tbody>
+                ${workRowsHtml}
+                <tr>
+                  <th class="py-1.5 px-2 text-left text-[11px] font-extrabold text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-900/80 whitespace-nowrap">休み</th>
+                  ${offCells}
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>`;
+      }).join('');
+    }
+
+    function renderAlertPanels(redErrors, yellowWarnings) {
+      const redBadge = document.getElementById('headerRedBadge');
+      const redPill = document.getElementById('redCountPill');
+      const redBox = document.getElementById('redErrorListContainer');
+
+      if (redErrors.length === 0) {
+        redBadge.className = 'px-2.5 py-1.5 rounded-xl text-xs font-extrabold border transition flex items-center gap-1 bg-emerald-50 dark:bg-emerald-950/50 border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300';
+        redBadge.textContent = '✓ エラー 0';
+        redPill.className = 'text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300';
+        redPill.textContent = '0件';
+        redBox.innerHTML = '<div class="text-center py-2.5 text-emerald-700 dark:text-emerald-400 font-bold bg-emerald-50 dark:bg-emerald-950/30 rounded-xl border border-emerald-200 dark:border-emerald-900">✓ 赤エラーはありません</div>';
+      } else {
+        redBadge.className = 'px-2.5 py-1.5 rounded-xl text-xs font-extrabold border transition flex items-center gap-1 bg-rose-100 dark:bg-rose-950 border-rose-400 text-rose-700 dark:text-rose-300';
+        redBadge.textContent = `⛔ エラー ${redErrors.length}`;
+        redPill.className = 'text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300';
+        redPill.textContent = `${redErrors.length}件`;
+        redBox.innerHTML = redErrors.map(e => `
+          <div class="bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800/70 rounded-xl p-2 flex items-start gap-2">
+            <span class="shrink-0 px-1.5 py-0.5 rounded bg-rose-200 dark:bg-rose-900 text-rose-900 dark:text-rose-100 font-extrabold text-[10px]">${e.dayPart}</span>
+            <div class="leading-snug"><span class="font-extrabold mr-1">${e.staff}</span><span class="text-rose-800 dark:text-rose-200">${e.message}</span></div>
+          </div>
+        `).join('');
+      }
+
+      const yelBadge = document.getElementById('headerYellowBadge');
+      const yelPill = document.getElementById('yellowCountPill');
+      const yelBox = document.getElementById('yellowWarningListContainer');
+
+      if (yellowWarnings.length === 0) {
+        yelBadge.className = 'px-2.5 py-1.5 rounded-xl text-xs font-extrabold border transition flex items-center gap-1 bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300';
+        yelBadge.textContent = '注意 0';
+        yelPill.className = 'text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300';
+        yelPill.textContent = '0件';
+        yelBox.innerHTML = '<div class="text-center py-2.5 text-slate-500 dark:text-slate-400 font-medium bg-slate-50 dark:bg-slate-800/50 rounded-xl">黄色注意はありません</div>';
+      } else {
+        yelBadge.className = 'px-2.5 py-1.5 rounded-xl text-xs font-extrabold border transition flex items-center gap-1 bg-amber-100 dark:bg-amber-950 border-amber-400 text-amber-800 dark:text-amber-300';
+        yelBadge.textContent = `⚠ 注意 ${yellowWarnings.length}`;
+        yelPill.className = 'text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300';
+        yelPill.textContent = `${yellowWarnings.length}件`;
+        yelBox.innerHTML = yellowWarnings.map(w => `
+          <div class="bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/70 rounded-xl p-2 flex items-start gap-2">
+            <span class="shrink-0 px-1.5 py-0.5 rounded bg-amber-200 dark:bg-amber-900 text-amber-900 dark:text-amber-100 font-extrabold text-[10px]">${w.dayPart}</span>
+            <div class="leading-snug"><span class="font-extrabold mr-1">${w.staff}</span><span class="text-amber-900 dark:text-amber-200">${w.message}</span></div>
+          </div>
+        `).join('');
+      }
+    }
+
+    function calcCountsForDays(dayItems) {
+      const counts = {};
+      STAFF_LIST.forEach(n => counts[n] = { uke: 0, nyuko: 0, sub: 0, ken1: 0, ken2: 0, case: 0, total: 0 });
+      dayItems.forEach(d => {
+        if (!d.inMonth) return;
+        const rec = getDayRecord(d.dateStr);
+        if (rec.holiday) return;
+        WORK_SLOTS.forEach(s => {
+          const name = rec[s.key];
+          if (name && counts[name]) {
+            counts[name][s.key]++;
+            counts[name].total++;
+          }
+        });
+      });
+      return counts;
+    }
+
+    function renderMonthlySummary(weeks) {
+      const counts = calcCountsForDays(weeks.flatMap(w => w.days));
+      let grandTotal = 0;
+
+      document.getElementById('monthlySummaryBody').innerHTML = STAFF_LIST.map(name => {
+        const c = counts[name];
+        grandTotal += c.total;
+        return `<tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50">
+          <td class="py-1.5 px-1.5 text-left font-bold whitespace-nowrap">${name}</td>
+          <td class="py-1.5 px-1 ${c.uke ? 'font-bold' : 'text-slate-400 dark:text-slate-600'}">${c.uke}</td>
+          <td class="py-1.5 px-1 ${c.nyuko ? 'font-bold' : 'text-slate-400 dark:text-slate-600'}">${c.nyuko}</td>
+          <td class="py-1.5 px-1 ${c.sub ? 'font-bold' : 'text-slate-400 dark:text-slate-600'}">${c.sub}</td>
+          <td class="py-1.5 px-1 ${c.ken1 ? 'font-bold' : 'text-slate-400 dark:text-slate-600'}">${c.ken1}</td>
+          <td class="py-1.5 px-1 ${c.ken2 ? 'font-bold' : 'text-slate-400 dark:text-slate-600'}">${c.ken2}</td>
+          <td class="py-1.5 px-1 ${c.case ? 'text-purple-700 dark:text-purple-300 font-bold' : 'text-slate-400 dark:text-slate-600'}">${c.case}</td>
+          <td class="py-1.5 px-1.5 font-extrabold text-emerald-700 dark:text-emerald-400">${c.total}</td>
+        </tr>`;
+      }).join('');
+      document.getElementById('monthlyTotalLabel').textContent = `合計 ${grandTotal}`;
+    }
+
+    function renderWeeklySummary(weeks) {
+      document.getElementById('weekSelectorTabs').innerHTML = weeks.map((_, idx) => `
+        <button type="button" onclick="selectWeekTab(${idx})" class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition ${
+          idx === activeWeekIndex
+            ? 'bg-sky-600 text-white'
+            : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-700'
+        }">第${idx + 1}週</button>
+      `).join('');
+
+      const targetDays = weeks[activeWeekIndex] ? weeks[activeWeekIndex].days : [];
+      const counts = calcCountsForDays(targetDays);
+
+      document.getElementById('weeklySummaryBody').innerHTML = STAFF_LIST.map(name => {
+        const c = counts[name];
+        const isDouble = (c.ken1 + c.ken2) >= 2;
+        return `<tr class="${isDouble ? 'bg-amber-50 dark:bg-amber-950/30' : 'hover:bg-slate-50 dark:hover:bg-slate-800/50'}">
+          <td class="py-1.5 px-1.5 text-left font-bold whitespace-nowrap ${isDouble ? 'text-amber-800 dark:text-amber-300' : ''}">
+            ${name}${isDouble ? '<span class="ml-1 text-[9px] px-1 rounded bg-amber-200 dark:bg-amber-900 text-amber-900 dark:text-amber-100">検2+</span>' : ''}
+          </td>
+          <td class="py-1.5 px-1 ${c.uke ? 'font-bold' : 'text-slate-400 dark:text-slate-600'}">${c.uke}</td>
+          <td class="py-1.5 px-1 ${c.nyuko ? 'font-bold' : 'text-slate-400 dark:text-slate-600'}">${c.nyuko}</td>
+          <td class="py-1.5 px-1 ${c.sub ? 'font-bold' : 'text-slate-400 dark:text-slate-600'}">${c.sub}</td>
+          <td class="py-1.5 px-1 ${c.ken1 ? 'font-bold' : 'text-slate-400 dark:text-slate-600'}">${c.ken1}</td>
+          <td class="py-1.5 px-1 ${c.ken2 ? 'font-bold' : 'text-slate-400 dark:text-slate-600'}">${c.ken2}</td>
+          <td class="py-1.5 px-1 ${c.case ? 'text-purple-700 dark:text-purple-300 font-bold' : 'text-slate-400 dark:text-slate-600'}">${c.case}</td>
+          <td class="py-1.5 px-1.5 font-extrabold text-sky-700 dark:text-sky-400">${c.total}</td>
+        </tr>`;
+      }).join('');
+    }
+
+    function renderRotationTables() {
+      const curMonthKey = `${currentYear}-${String(currentMonth).padStart(2, '0')}`;
+      const allDates = Object.keys(shiftStore).sort();
+
+      const weekInspectMap = {};
+      const caseStats = {};
+      const diStats = {};
+
+      STAFF_LIST.forEach(n => {
+        diStats[n] = { count: 0, latestMon: '', latestLabel: '未実施' };
+        caseStats[n] = { curMonth: 0, total: 0, latestDate: '', latestLabel: '未実施' };
+      });
+
+      allDates.forEach(ds => {
+        const rec = getDayRecord(ds);
+        if (rec.holiday) return;
+        const monStr = getMondayStr(ds);
+        if (!weekInspectMap[monStr]) weekInspectMap[monStr] = {};
+
+        if (rec.ken1 && STAFF_LIST.includes(rec.ken1)) weekInspectMap[monStr][rec.ken1] = (weekInspectMap[monStr][rec.ken1] || 0) + 1;
+        if (rec.ken2 && STAFF_LIST.includes(rec.ken2)) weekInspectMap[monStr][rec.ken2] = (weekInspectMap[monStr][rec.ken2] || 0) + 1;
+
+        if (rec.case && caseStats[rec.case]) {
+          caseStats[rec.case].total++;
+          if (ds.startsWith(curMonthKey)) caseStats[rec.case].curMonth++;
+          if (ds > caseStats[rec.case].latestDate) {
+            caseStats[rec.case].latestDate = ds;
+            caseStats[rec.case].latestLabel = ds.replace(/-/g, '/');
+          }
+        }
+      });
+
+      Object.keys(weekInspectMap).sort().forEach(monStr => {
+        const counts = weekInspectMap[monStr];
+        const label = `${monStr.replace(/-/g, '/')}週`;
+        STAFF_LIST.forEach(n => {
+          if ((counts[n] || 0) >= 2) {
+            diStats[n].count++;
+            if (monStr > diStats[n].latestMon) {
+              diStats[n].latestMon = monStr;
+              diStats[n].latestLabel = label;
+            }
+          }
+        });
+      });
+
+      // 検品不可（野崎）は最下位へ
+      const diSorted = STAFF_LIST.slice().sort((a, b) => {
+        const na = NO_INSPECT_STAFF.includes(a) ? 1 : 0;
+        const nb = NO_INSPECT_STAFF.includes(b) ? 1 : 0;
+        if (na !== nb) return na - nb;
+        const ka = diStats[a].latestMon || '0000-00-00';
+        const kb = diStats[b].latestMon || '0000-00-00';
+        if (ka !== kb) return ka.localeCompare(kb);
+        return diStats[a].count - diStats[b].count;
+      });
+
+      document.getElementById('doubleInspectRotationBody').innerHTML = diSorted.map((name, idx) => {
+        const st = diStats[name];
+        const noInsp = NO_INSPECT_STAFF.includes(name);
+        const isNext = !noInsp && idx < 2;
+        return `<tr class="${isNext ? 'bg-amber-50/80 dark:bg-amber-950/30' : ''}">
+          <td class="py-1.5 px-2 font-bold ${noInsp ? 'text-slate-400' : ''}">${name}${noInsp ? '<span class="ml-1 text-[9px] text-slate-400">(対象外)</span>' : ''}</td>
+          <td class="py-1.5 px-1.5 text-center font-bold ${st.count ? 'text-amber-700 dark:text-amber-400' : 'text-slate-400'}">${st.count}回</td>
+          <td class="py-1.5 px-2 text-slate-600 dark:text-slate-300">${st.latestLabel}</td>
+          <td class="py-1.5 px-1.5 text-center">
+            ${noInsp ? '<span class="text-slate-400 text-[10px]">-</span>' : isNext ? `<span class="px-1.5 py-0.5 rounded bg-amber-200 dark:bg-amber-900 text-amber-900 dark:text-amber-100 font-extrabold text-[10px]">次候補</span>` : `<span class="text-slate-400 text-[10px]">${idx + 1}</span>`}
+          </td>
+        </tr>`;
+      }).join('');
+
+      const caseSorted = STAFF_LIST.slice().sort((a, b) => {
+        const da = caseStats[a].latestDate || '0000-00-00';
+        const db = caseStats[b].latestDate || '0000-00-00';
+        if (da !== db) return da.localeCompare(db);
+        return caseStats[a].total - caseStats[b].total;
+      });
+
+      document.getElementById('caseRotationBody').innerHTML = caseSorted.map((name, idx) => {
+        const st = caseStats[name];
+        const isNext = idx < 2;
+        return `<tr class="${isNext ? 'bg-purple-50/80 dark:bg-purple-950/30' : ''}">
+          <td class="py-1.5 px-2 font-bold">${name}</td>
+          <td class="py-1.5 px-1.5 text-center font-bold ${st.curMonth ? 'text-purple-700 dark:text-purple-400' : 'text-slate-400'}">${st.curMonth}</td>
+          <td class="py-1.5 px-1.5 text-center text-slate-600 dark:text-slate-300">${st.total}</td>
+          <td class="py-1.5 px-2 text-slate-600 dark:text-slate-300">${st.latestLabel}</td>
+          <td class="py-1.5 px-1.5 text-center">
+            ${isNext ? `<span class="px-1.5 py-0.5 rounded bg-purple-200 dark:bg-purple-900 text-purple-900 dark:text-purple-100 font-extrabold text-[10px]">次候補</span>` : `<span class="text-slate-400 text-[10px]">${idx + 1}</span>`}
+          </td>
+        </tr>`;
+      }).join('');
+    }
+
+    // ==================== 操作ハンドラ ====================
+    function onSlotChange(dateStr, slotKey, value) {
+      const rec = ensureDayRecord(dateStr);
+      rec[slotKey] = value;
+      saveStore();
+      renderAll();
+    }
+
+    function toggleHoliday(dateStr) {
+      const rec = ensureDayRecord(dateStr);
+      rec.holiday = !rec.holiday;
+      if (rec.holiday) {
+        rec.uke = '';
+        rec.nyuko = '';
+        rec.sub = '';
+        rec.ken1 = '';
+        rec.ken2 = '';
+        rec.case = '';
+      }
+      saveStore();
+      renderAll();
+    }
+
+    function changeMonth(delta) {
+      currentMonth += delta;
+      if (currentMonth < 1) {
+        currentMonth = 12;
+        currentYear--;
+      } else if (currentMonth > 12) {
+        currentMonth = 1;
+        currentYear++;
+      }
+      activeWeekIndex = 0;
+      renderAll();
+    }
+
+    function selectWeekTab(idx) {
+      activeWeekIndex = idx;
+      renderAll();
+      scrollToSection('panel-weekly');
+    }
+
+    function scrollToSection(id) {
+      const el = document.getElementById(id);
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function showToast(msg) {
+      const box = document.getElementById('toastBox');
+      box.textContent = msg;
+      box.classList.remove('hidden');
+      clearTimeout(box._timer);
+      box._timer = setTimeout(() => box.classList.add('hidden'), 3200);
+    }
+
+    // ==================== 休みモーダル（10名×4択） ====================
+    function openOffModal(dateStr) {
+      activeOffDateStr = dateStr;
+      document.getElementById('offModalDateLabel').textContent = `${Number(dateStr.slice(5, 7))}月${Number(dateStr.slice(8, 10))}日`;
+      renderOffModal();
+      document.getElementById('offDayModal').classList.remove('hidden');
+    }
+
+    function closeOffModal() {
+      document.getElementById('offDayModal').classList.add('hidden');
+      activeOffDateStr = null;
+    }
+
+    function getStaffOffMode(rec, name) {
+      if (rec.offFull.includes(name)) return 'full';
+      if (rec.offAm.includes(name)) return 'am';
+      if (rec.offPm.includes(name)) return 'pm';
+      return 'none';
+    }
+
+    function setStaffOffMode(name, mode) {
+      if (!activeOffDateStr) return;
+      const rec = ensureDayRecord(activeOffDateStr);
+      rec.offFull = rec.offFull.filter(n => n !== name);
+      rec.offAm = rec.offAm.filter(n => n !== name);
+      rec.offPm = rec.offPm.filter(n => n !== name);
+      if (mode === 'full') rec.offFull.push(name);
+      else if (mode === 'am') rec.offAm.push(name);
+      else if (mode === 'pm') rec.offPm.push(name);
+      saveStore();
+      renderOffModal();
+      renderAll();
+    }
+
+    function renderOffModal() {
+      if (!activeOffDateStr) return;
+      const rec = getDayRecord(activeOffDateStr);
+
+      document.getElementById('offModalStaffList').innerHTML = STAFF_LIST.map(name => {
+        const cur = getStaffOffMode(rec, name);
+        const btn = (mode, label, activeCls) => `
+          <button type="button" onclick="setStaffOffMode('${name}', '${mode}')" class="px-2 py-1.5 rounded-lg text-[11px] font-extrabold border transition ${
+            cur === mode
+              ? activeCls
+              : 'bg-slate-50 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border-slate-200 dark:border-slate-700'
+          }">${label}</button>`;
+
+        return `<div class="flex items-center justify-between gap-2 bg-slate-50/70 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 rounded-xl px-2.5 py-1.5">
+          <span class="text-xs font-extrabold min-w-[44px]">${name}</span>
+          <div class="grid grid-cols-4 gap-1 flex-1 max-w-[260px]">
+            ${btn('none', 'なし', 'bg-slate-700 text-white border-slate-700')}
+            ${btn('full', 'フル', 'bg-rose-600 text-white border-rose-600')}
+            ${btn('am', '午前', 'bg-sky-600 text-white border-sky-600')}
+            ${btn('pm', '午後', 'bg-orange-500 text-white border-orange-500')}
+          </div>
+        </div>`;
+      }).join('');
+    }
+
+    function clearOffForActiveDate() {
+      if (!activeOffDateStr) return;
+      const rec = ensureDayRecord(activeOffDateStr);
+      rec.offFull = [];
+      rec.offAm = [];
+      rec.offPm = [];
+      saveStore();
+      renderOffModal();
+      renderAll();
+    }
+
+    // ==================== 作業クリアモーダル（休み・ケース・祝日は保護） ====================
+    function openClearWorkModal() {
+      document.getElementById('clearWorkModalDesc').textContent =
+        `${currentYear}年${currentMonth}月の「荷受け・入庫・サブ・検品1・検品2」をすべてクリアします。（休み・ケース・祝日設定はそのまま残ります）`;
+      document.getElementById('clearWorkModal').classList.remove('hidden');
+    }
+
+    function closeClearWorkModal() {
+      document.getElementById('clearWorkModal').classList.add('hidden');
+    }
+
+    function confirmClearWorkOnly() {
+      const prefix = `${currentYear}-${String(currentMonth).padStart(2, '0')}-`;
+      Object.keys(shiftStore).forEach(ds => {
+        if (ds.startsWith(prefix)) {
+          const rec = ensureDayRecord(ds);
+          rec.uke = '';
+          rec.nyuko = '';
+          rec.sub = '';
+          rec.ken1 = '';
+          rec.ken2 = '';
+        }
+      });
+      saveStore();
+      closeClearWorkModal();
+      renderAll();
+      showToast('作業枠をクリアしました（休み・ケース・祝日は保護）');
+    }
+
+    // ==================== バックアップ / 復元モーダル ====================
+    function openBackupModal() {
+      document.getElementById('restoreJsonInput').value = '';
+      document.getElementById('backupModal').classList.remove('hidden');
+    }
+
+    function closeBackupModal() {
+      document.getElementById('backupModal').classList.add('hidden');
+    }
+
+    function copyBackupJson() {
+      const json = JSON.stringify(shiftStore);
+      const ta = document.createElement('textarea');
+      ta.value = json;
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('バックアップJSONをコピーしました');
+      } catch (e) {
+        showToast('コピーに失敗しました');
+      }
+      document.body.removeChild(ta);
+    }
+
+    function restoreBackupJson() {
+      const raw = document.getElementById('restoreJsonInput').value.trim();
+      if (!raw) {
+        showToast('JSONテキストを貼り付けてください');
+        return;
+      }
+      try {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') {
+          shiftStore = {};
+          Object.keys(parsed).forEach(ds => {
+            shiftStore[ds] = normalizeRecord(parsed[ds]);
+          });
+          saveStore();
+          closeBackupModal();
+          renderAll();
+          showToast('データを復元しました');
+        } else {
+          showToast('データ形式が正しくありません');
+        }
+      } catch (e) {
+        showToast('復元に失敗しました（JSON形式エラー）');
+      }
+    }
+
+    // ==================== 初期化 ====================
+    document.addEventListener('DOMContentLoaded', () => {
+      initTheme();
+      loadStore();
+      renderAll();
+    });
+  </script>
+</body>
+</html>
